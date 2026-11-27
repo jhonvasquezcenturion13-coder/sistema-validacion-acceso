@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Sistema de validación de acceso de socios">
+<title>Sistema de Validación de Acceso</title>
+<style>
+:root{--navy:#10243a;--blue:#2563eb;--bg:#f3f6fb;--ink:#172033;--muted:#64748b;--line:#e2e8f0;--green:#15803d;--red:#b91c1c;--amber:#b45309}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,Segoe UI,Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#10243a,#183d5c);color:white;padding:30px 20px}
+.wrap{max-width:1080px;margin:auto}header .eyebrow{font-size:12px;letter-spacing:2px;color:#bfdbfe;font-weight:700}h1{margin:8px 0 6px;font-size:clamp(24px,4vw,34px)}header p{margin:0;color:#dbeafe}
+main{max-width:1080px;margin:26px auto;padding:0 18px 40px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr);gap:20px}
+.card{background:white;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 8px 25px #0f172a0a}
+h2{font-size:18px;margin:0 0 18px}.sub{font-size:13px;color:var(--muted);margin:-10px 0 18px}
+label{display:block;font-size:13px;font-weight:650;margin:0 0 7px}
+input,select{width:100%;padding:12px 13px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;background:#fff;color:var(--ink);outline:none}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2563eb1c}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:15px}.field{margin-bottom:15px}.full{grid-column:1/-1}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:5px}
+button{border:0;border-radius:10px;padding:12px 17px;font-weight:700;font-size:14px;cursor:pointer}
+.primary{background:var(--blue);color:white;flex:1}.secondary{background:#eaf0f8;color:#23364d}.danger{background:#fff1f2;color:#be123c}
+button:hover{filter:brightness(.97)}button:disabled{opacity:.5;cursor:not-allowed}
+.result{margin-top:18px;padding:15px;border-radius:12px;background:#f8fafc;border:1px solid var(--line);display:none}
+.result.show{display:block}.result strong{display:block;margin-bottom:5px}.result p{margin:0;font-size:13px;color:var(--muted)}
+.status{display:inline-block;padding:5px 9px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.4px;margin-bottom:8px}
+.valid{background:#dcfce7;color:#166534}.corrected{background:#dbeafe;color:#1d4ed8}.review{background:#fef3c7;color:#92400e}.discarded{background:#fee2e2;color:#991b1b}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{padding:15px;border:1px solid var(--line);border-radius:13px;background:#fbfdff}
+.stat b{display:block;font-size:26px;margin-bottom:3px}.stat span{font-size:12px;color:var(--muted)}
+.metrics{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+.metric{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:13px;border-bottom:1px dashed #e2e8f0}.metric strong{font-variant-numeric:tabular-nums}
+.history{margin-top:20px}.history-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.history-head h2{margin:0 0 12px}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:700}
+.empty{font-size:13px;color:var(--muted);padding:15px 0}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:0 15px 25px}
+@media(max-width:780px){main{grid-template-columns:1fr}.card{padding:18px}}
+@media(max-width:420px){.fields{grid-template-columns:1fr}.full{grid-column:auto}.actions button{width:100%}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="eyebrow">SISTEMA DE CONTROL</div>
+  <h1>Validación de acceso de socios</h1>
+  <p>Registro, evaluación y resumen de operaciones</p>
+</div></header>
+<main>
+<section class="card">
+  <h2>Registro de socio</h2>
+  <p class="sub">Ingresa los datos para evaluar el acceso.</p>
+  <form id="formSocio">
+    <div class="fields">
+      <div class="field full"><label for="dni">DNI</label><input id="dni" autocomplete="off" placeholder="Ej. 12345678"></div>
+      <div class="field"><label for="tdig">Tiempo de digitación (segundos)</label><input id="tdig" inputmode="decimal" placeholder="Ej. 5"></div>
+      <div class="field"><label for="tver">Tiempo de verificación (segundos)</label><input id="tver" inputmode="decimal" placeholder="Ej. 3"></div>
+      <div class="field"><label for="intentos">Número de intentos</label><input id="intentos" inputmode="numeric" placeholder="Ej. 1"></div>
+      <div class="field"><label for="estado">Estado del socio</label><select id="estado"><option value="">Seleccionar estado</option><option>ACTIVA</option><option>INACTIVA</option><option>NO_REGISTRADO</option></select></div>
+    </div>
+    <div class="actions">
+      <button class="primary" type="submit">Validar y registrar socio</button>
+      <button class="secondary" type="reset">Limpiar campos</button>
+    </div>
+  </form>
+  <div class="result" id="result" aria-live="polite"></div>
+  <div class="history">
+    <div class="history-head"><h2>Historial de socios</h2><button class="danger" id="clearAll" type="button">Borrar registros</button></div>
+    <div id="historyContent" class="empty">Todavía no hay socios registrados.</div>
+  </div>
+</section>
+<aside class="card">
+  <h2>Resumen de operaciones</h2>
+  <p class="sub">Conteo acumulado de los socios procesados.</p>
+  <div class="stats">
+    <div class="stat"><b id="total">0</b><span>Total de socios</span></div>
+    <div class="stat"><b id="validas">0</b><span>Válidas</span></div>
+    <div class="stat"><b id="corregidas">0</b><span>Corregidas</span></div>
+    <div class="stat"><b id="revision">0</b><span>En revisión</span></div>
+    <div class="stat"><b id="descartadas">0</b><span>Descartadas</span></div>
+    <div class="stat"><b id="pct">0.0%</b><span>Porcentaje con error</span></div>
+  </div>
+  <div class="metrics">
+    <div class="metric"><span>Tiempo total de ingreso</span><strong id="tTotal">0.00 s</strong></div>
+    <div class="metric"><span>Tiempo perdido</span><strong id="tPerdido">0.00 s</strong></div>
+    <div class="metric"><span>Tiempo de congestión</span><strong id="tCongestion">0.00 s</strong></div>
+    <p class="sub" style="margin:12px 0 0">Las métricas de tiempo se acumulan con la misma condición del algoritmo original: DNI válido en formato y estado ACTIVA.</p>
+  </div>
+</aside>
+</main>
+<footer>Proyecto académico · Sistema de validación de acceso</footer>
+<script>
+const datos = {total:0, validas:0, corregidas:0, revision:0, descartadas:0,
+  loQueMedimos:0, conError:0, tTotal:0, tPerdido:0, tCongestion:0};
+const historial = [];
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n).toFixed(2);
+
+function renderResumen(){
+  ["total","validas","corregidas","revision","descartadas"].forEach(k => $(k).textContent = datos[k]);
+  const pct = datos.loQueMedimos > 0 ? datos.conError * 100 / datos.loQueMedimos : 0;
+  $("pct").textContent = pct.toFixed(1) + "%";
+  $("tTotal").textContent = fmt(datos.tTotal) + " s";
+  $("tPerdido").textContent = fmt(datos.tPerdido) + " s";
+  $("tCongestion").textContent = fmt(datos.tCongestion) + " s";
+}
+function renderHistorial(){
+  if(!historial.length){$("historyContent").className="empty";$("historyContent").textContent="Todavía no hay socios registrados.";return;}
+  $("historyContent").className="";
+  const rows = historial.map(x => `<tr><td>${x.n}</td><td>${escapeHtml(x.dni || "—")}</td><td>${x.decision}</td><td>${escapeHtml(x.motivo)}</td></tr>`).join("");
+  $("historyContent").innerHTML = `<div style="overflow-x:auto"><table><thead><tr><th>N.º</th><th>DNI</th><th>Decisión</th><th>Motivo</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+$("formSocio").addEventListener("submit", e => {
+  e.preventDefault();
+  const dni = $("dni").value;
+  const tDig = Number($("tdig").value);
+  const tVer = Number($("tver").value);
+  const nInt = Number($("intentos").value);
+  const estado = $("estado").value;
+  if($("tdig").value.trim()==="" || $("tver").value.trim()==="" || $("intentos").value.trim()==="" ||
+     !Number.isFinite(tDig) || !Number.isFinite(tVer) || !Number.isInteger(nInt)){
+    alert("Completa los tiempos y el número de intentos con valores numéricos válidos.");
+    return;
+  }
+  datos.total++;
+  const dniLimpio = dni.replace(/ /g,"").replace(/-/g,"");
+  const largoDni = dniLimpio.length;
+  const esNumero = /^\d+$/.test(dniLimpio);
+  let decision, motivo;
+  if(dni === "" || estado === ""){
+    decision="DESCARTADA"; motivo="C1: campo vacío";
+  } else if(largoDni !== 8 || !esNumero){
+    decision="DESCARTADA"; motivo="C2: DNI debe tener 8 números";
+  } else if(estado !== "ACTIVA"){
+    decision="DESCARTADA"; motivo="C2: membresía no ACTIVA";
+  } else if(tDig <= 0 || tDig > 60 || tVer < 0 || tVer > 30 || nInt < 1){
+    decision="DESCARTADA"; motivo="C3: fuera de rango";
+  } else if(nInt > 3){
+    decision="REVISION"; motivo="C4: más de 3 intentos";
+  } else if(dniLimpio !== dni){
+    decision="CORREGIDA"; motivo="DNI normalizado";
+  } else {
+    decision="VALIDA"; motivo="Acceso permitido";
+  }
+
+  if(largoDni === 8 && esNumero && estado === "ACTIVA"){
+    datos.loQueMedimos++;
+    const tIngreso = tDig * nInt + tVer;
+    datos.tTotal += tIngreso;
+    datos.tPerdido += tDig * (nInt - 1);
+    if(tIngreso > 30) datos.tCongestion += tIngreso - 30;
+    if(nInt > 1) datos.conError++;
+  }
+  if(decision==="VALIDA") datos.validas++;
+  else if(decision==="CORREGIDA") datos.corregidas++;
+  else if(decision==="REVISION") datos.revision++;
+  else datos.descartadas++;
+
+  historial.unshift({n:datos.total,dni:dniLimpio,decision,motivo});
+  const cls = decision==="VALIDA"?"valid":decision==="CORREGIDA"?"corrected":decision==="REVISION"?"review":"discarded";
+  $("result").className="result show";
+  $("result").innerHTML=`<span class="status ${cls}">${decision}</span><strong>Socio ${datos.total}: ${escapeHtml(motivo)}</strong><p>${decision==="VALIDA"?"Acceso permitido.":decision==="CORREGIDA"?"Se normalizó el DNI antes de aceptar el registro.":decision==="REVISION"?"El registro requiere revisión.":"El acceso fue descartado según los criterios del sistema."}</p>`;
+  renderResumen(); renderHistorial();
+  $("formSocio").reset();
+  $("dni").focus();
+});
+$("clearAll").addEventListener("click",()=>{
+  if(!confirm("¿Seguro que deseas borrar todos los registros y reiniciar los contadores?")) return;
+  Object.keys(datos).forEach(k=>datos[k]=0); historial.length=0;
+  $("result").className="result"; $("result").innerHTML="";
+  renderResumen(); renderHistorial();
+});
+renderResumen(); renderHistorial();
+</script>
+</body>
+</html>
